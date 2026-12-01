@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalles del Evento - Interamericano</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    
+    <style>
+        body { background-color: #f8f9fa; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px;}
+        .main-card { background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 1000px; display: flex; overflow: hidden; min-height: 600px;}
+        
+        /* ESTILOS IDÉNTICOS AL PRIMER FORMULARIO PARA LA BARRA LATERAL */
+        .info-panel { width: 35%; padding: 40px; border-right: 1px solid #e9ecef; background-color: #fcfcfc; display: flex; flex-direction: column;}
+        .info-panel h2 { font-weight: 700; color: #212529; margin-bottom: 5px; font-size: 1.5rem; }
+        .info-panel .desc-text { font-size: 0.9rem; color: #6c757d; margin-bottom: 10px; }
+        .info-panel .location-text { font-size: 0.9rem; color: #6c757d; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;}
+        .section-title { font-weight: 700; color: #212529; font-size: 0.9rem; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        /* ESTILOS DEL FORMULARIO */
+        .form-panel { width: 65%; padding: 40px; overflow-y: auto; max-height: 85vh; }
+        
+        /* Animación y contenedores para campos condicionales */
+        .extra-field { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .extra-field.active { display: block; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-card">
+        
+        <!-- PANEL IZQUIERDO: IDÉNTICO AL CALENDARIO -->
+        <div class="info-panel">
+            <div class="mb-4">
+                <span class="badge bg-light text-dark border">Interamericano Spaces</span>
+            </div>
+            
+            <h2 id="venue-title">Loading...</h2>
+            <p class="desc-text" id="venue-desc">Multi-purpose indoor court for sports and events.</p>
+            
+            <div class="location-text">
+                <i class="bi bi-geo-alt-fill"></i> <span id="location-text">Loading...</span>
+            </div>
+
+            <hr class="my-2">
+
+            <div class="mb-3">
+                <div class="section-title">Booked By</div>
+                <p class="text-muted small mb-1">Name: <span class="text-dark fw-bold" id="user-name">Loading...</span></p>
+                <p class="text-muted small mb-1">Email: <span class="text-dark fw-bold" id="user-email">Loading...</span></p>
+                <p class="text-muted small mb-0">Division: <span class="text-dark fw-bold" id="user-role">Loading...</span></p>
+            </div>
+
+            <hr class="my-2">
+
+            <div class="mb-3">
+                <div class="section-title">Event Details</div>
+                <div class="d-flex align-items-center gap-2 mb-2 text-muted">
+                    <i class="bi bi-calendar-event fs-6"></i>
+                    <span id="date-text">Loading...</span>
+                </div>
+                <div class="d-flex align-items-center gap-2 text-muted">
+                    <i class="bi bi-clock fs-6"></i>
+                    <span id="duration-text">Loading...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL DERECHO: FORMULARIO -->
+        <div class="form-panel">
+            <h4 class="fw-bold mb-4">Introduce los detalles</h4>
+            
+            <form id="eventForm">
+                <!-- Campos de texto principales -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Name of the Event</label>
+                    <input type="text" class="form-control" id="eventName" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Person in Charge</label>
+                    <input type="text" class="form-control" id="personInCharge" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Email of the Person in Charge</label>
+                    <input type="email" class="form-control" id="emailInCharge" required>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Division of the Person in Charge</label>
+                    <input type="text" class="form-control" id="divisionInCharge" required>
+                </div>
+
+                <!-- Lista: Padres -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Will parents be attending the event?</label>
+                    <select class="form-select" id="parentsAttending" onchange="toggleParents()">
+                        <option value="no" selected>No parents attending</option>
+                        <option value="yes">Yes, parents will attend</option>
+                    </select>
+                </div>
+                
+                <!-- Contenedor condicional: Cantidad de Padres -->
+                <div class="mb-4 p-3 bg-light rounded border border-dashed extra-field" id="parentsAmountContainer">
+                    <label class="form-label fw-bold">Amount of Parents Attending</label>
+                    <input type="number" class="form-control" id="parentsAmount" min="1" placeholder="e.g., 2">
+                </div>
+
+                <!-- Lista: Parqueos -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold"><i class="bi bi-car-front-fill me-2"></i>Do you need parking spaces?</label>
+                    <select class="form-select" id="parkingNeeded" onchange="toggleParking()">
+                        <option value="no" selected>No parking needed</option>
+                        <option value="yes">Yes, I need parking</option>
+                    </select>
+                </div>
+                
+                <!-- Contenedor condicional: Detalles de Parqueo -->
+                <div class="mb-4 p-3 bg-light rounded border border-dashed extra-field" id="parkingDetailsContainer">
+                    <div class="row">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="form-label fw-bold">Amount of Parking Needed</label>
+                            <input type="number" class="form-control" id="parkingAmount" min="1" placeholder="e.g., 1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Purpose of Parking</label>
+                            <input type="text" class="form-control" id="parkingPurpose" placeholder="e.g., Speakers, Staff">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista: Requerimientos Adicionales -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Do you need anything else for your event?</label>
+                    <select class="form-select" id="extraNeeded" onchange="toggleExtra()">
+                        <option value="no" selected>No, I don't need anything else</option>
+                        <option value="yes">Yes, I need additional equipment/services</option>
+                    </select>
+                </div>
+                
+                <!-- Contenedor condicional: Requerimientos Adicionales -->
+                <div class="mb-4 p-3 bg-light rounded border border-dashed extra-field" id="extraDetailsContainer">
+                    <label class="form-label fw-bold">Additional Requirements</label>
+                    <input type="text" class="form-control" id="extraDetails" placeholder="e.g., Projector, Sound System">
+                </div>
+
+                <!-- BOTONES: Regresar y Confirmar -->
+                <div class="d-flex gap-3 mt-4">
+                    <button type="button" class="btn btn-outline-secondary py-2 fw-bold px-4" onclick="window.history.back()">
+                        <i class="bi bi-arrow-left me-2"></i> Back
+                    </button>
+                    <button type="submit" class="btn btn-primary flex-grow-1 py-2 fw-bold">Confirm Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // 1. Cargar datos del Usuario (localStorage)
+            const userName = localStorage.getItem('userName') || "Unknown User";
+            const userRole = localStorage.getItem('userRole') || "Unknown";
+            const userEmail = "user@kinal.com"; 
+
+            document.getElementById('user-name').innerText = userName;
+            document.getElementById('user-email').innerText = userEmail;
+            document.getElementById('user-role').innerText = userRole;
+
+            // 2. Leer datos de la URL (Fecha, hora, lugar)
+            const urlParams = new URLSearchParams(window.location.search);
+            const venue = urlParams.get('venue') || "The HUB Court";
+            const location = urlParams.get('location') || "Nivel 1, Edificio HUB";
+            const date = urlParams.get('date') || "Fecha no seleccionada";
+            const start = urlParams.get('start') || "00:00";
+            const end = urlParams.get('end') || "00:00";
+
+            // 3. Llenar panel izquierdo
+            document.getElementById('venue-title').innerText = venue;
+            document.getElementById('location-text').innerText = location;
+            document.getElementById('date-text').innerText = date;
+            
+            // 4. Formatear horas
+            const formatAMPM = (timeStr) => {
+                let [h, m] = timeStr.split(':');
+                let hour = parseInt(h);
+                let ampm = hour >= 12 ? 'PM' : 'AM';
+                hour = hour % 12;
+                hour = hour ? hour : 12;
+                return `${hour}:${m} ${ampm}`;
+            };
+            document.getElementById('duration-text').innerText = `${formatAMPM(start)} - ${formatAMPM(end)}`;
+        });
+
+        // --- Funciones para mostrar/ocultar los campos condicionales ---
+
+        function toggleParents() {
+            const select = document.getElementById('parentsAttending');
+            const container = document.getElementById('parentsAmountContainer');
+            const input = document.getElementById('parentsAmount');
+            
+            if (select.value === 'yes') {
+                container.classList.add('active');
+                input.required = true;
+            } else {
+                container.classList.remove('active');
+                input.required = false;
+                input.value = ''; // Limpiar si se cambia a "No"
+            }
+        }
+
+        function toggleParking() {
+            const select = document.getElementById('parkingNeeded');
+            const container = document.getElementById('parkingDetailsContainer');
+            const inputAmount = document.getElementById('parkingAmount');
+            const inputPurpose = document.getElementById('parkingPurpose');
+            
+            if (select.value === 'yes') {
+                container.classList.add('active');
+                inputAmount.required = true;
+                inputPurpose.required = true;
+            } else {
+                container.classList.remove('active');
+                inputAmount.required = false;
+                inputPurpose.required = false;
+                inputAmount.value = ''; // Limpiar
+                inputPurpose.value = ''; // Limpiar
+            }
+        }
+
+        function toggleExtra() {
+            const select = document.getElementById('extraNeeded');
+            const container = document.getElementById('extraDetailsContainer');
+            const input = document.getElementById('extraDetails');
+            
+            if (select.value === 'yes') {
+                container.classList.add('active');
+                input.required = true;
+            } else {
+                container.classList.remove('active');
+                input.required = false;
+                input.value = ''; // Limpiar
+            }
+        }
+
+        // --- Manejo del envío del formulario ---
+        document.getElementById('eventForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Aquí puedes recolectar los datos y enviarlos a tu backend:
+            const formData = {
+                eventName: document.getElementById('eventName').value,
+                personInCharge: document.getElementById('personInCharge').value,
+                emailInCharge: document.getElementById('emailInCharge').value,
+                divisionInCharge: document.getElementById('divisionInCharge').value,
+                parentsAttending: document.getElementById('parentsAttending').value,
+                parentsAmount: document.getElementById('parentsAmount').value || 0,
+                parkingNeeded: document.getElementById('parkingNeeded').value,
+                parkingAmount: document.getElementById('parkingAmount').value || 0,
+                parkingPurpose: document.getElementById('parkingPurpose').value,
+                extraNeeded: document.getElementById('extraNeeded').value,
+                extraDetails: document.getElementById('extraDetails').value
+            };
+            
+            console.log("Datos de reserva listos para guardar:", formData);
+            alert("¡Reserva confirmada exitosamente!");
+        });
+    </script>
+</body>
+</html>
