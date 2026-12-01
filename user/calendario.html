@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar - Interamericano</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    
+    <style>
+        body { background-color: #f8f9fa; }
+        #wrapper { display: flex; min-height: 100vh; }
+        
+        /* General Sidebar */
+        #sidebar {
+            width: 250px; background-color: #212529; color: white;
+            display: flex; flex-direction: column; padding-top: 20px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1); flex-shrink: 0;
+        }
+        #sidebar h3 { text-align: center; margin-bottom: 30px; font-size: 1.2rem; color: #0d6efd; font-weight: bold; }
+        #sidebar a { color: #adb5bd; text-decoration: none; padding: 15px 25px; display: block; transition: 0.3s; }
+        #sidebar a:hover, #sidebar a.active { background-color: #343a40; color: white; border-left: 4px solid #0d6efd; }
+
+        /* Main Content */
+        #page-content { flex-grow: 1; padding: 40px; display: flex; justify-content: center; }
+        
+        .calendar-container { width: 100%; max-width: 1200px; display: flex; gap: 25px; }
+        
+        /* Left Column: Calendar */
+        .calendar-main { flex-grow: 1; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        
+        /* Right Column: Filters */
+        .calendar-filters { width: 280px; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); height: fit-content; }
+        
+        /* Calendar Styles */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .calendar-header h4 { margin: 0; font-weight: 700; color: #212529; }
+        
+        .btn-nav { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .btn-nav:hover:not(:disabled) { background: #e9ecef; }
+        .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+        
+        /* Grid and Days */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+        .day-name { text-align: center; font-weight: 700; color: #6c757d; padding: 10px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .day { border: 1px solid #e9ecef; min-height: 110px; border-radius: 8px; padding: 8px; position: relative; cursor: pointer; transition: all 0.2s; background: white; }
+        .day:hover:not(.disabled) { background-color: #f8f9fa; border-color: #0d6efd; box-shadow: 0 2px 8px rgba(13, 110, 253, 0.15); transform: translateY(-2px); }
+        
+        /* Disabled Day */
+        .day.disabled { background-color: #f8f9fa; cursor: default; opacity: 0.6; border-color: transparent; }
+        
+        .day-number { font-weight: 700; color: #adb5bd; font-size: 0.9rem; margin-bottom: 5px; }
+        .day:hover:not(.disabled) .day-number { color: #0d6efd; }
+        
+        /* Today */
+        .day.today { border: 2px solid #0d6efd; background-color: #f0f7ff; }
+        .day.today .day-number { color: #0d6efd; background: #e7f1ff; display: inline-block; border-radius: 50%; width: 26px; height: 26px; text-align: center; line-height: 26px; }
+        
+        /* Notification Bubble */
+        .notification-bubble {
+            position: absolute; top: 8px; right: 8px;
+            background-color: #0d6efd; color: white;
+            border-radius: 50%; width: 22px; height: 22px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; font-weight: bold; box-shadow: 0 2px 5px rgba(13, 110, 253, 0.3);
+        }
+
+        /* Filters */
+        .filter-btn {
+            display: flex; align-items: center; width: 100%; text-align: left; padding: 12px 15px; margin-bottom: 8px;
+            border: 1px solid #dee2e6; border-radius: 8px; background: white; cursor: pointer; transition: 0.2s; color: #495057;
+        }
+        .filter-btn:hover { background: #f8f9fa; border-color: #ced4da; }
+        .filter-btn.active { background: #e7f1ff; border-color: #0d6efd; font-weight: bold; color: #0d6efd; }
+        
+        .filter-icon { margin-right: 10px; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+    <div id="wrapper">
+        <!-- SIDEBAR -->
+        <div id="sidebar">
+            <h3><i class="bi bi-calendar-event"></i> Interamericano Spaces</h3>
+            <a href="index.html"><i class="bi bi-grid me-2"></i> Spaces</a>
+            <a href="calendario.html" class="active"><i class="bi bi-calendar3 me-2"></i> Calendar</a>
+            <a href="mis_reservas.html"><i class="bi bi-journal-text me-2"></i> My Reservations</a>
+            <hr class="text-secondary mx-3">
+            <a href="#" class="text-danger" onclick="handleLogout()"><i class="bi bi-box-arrow-right me-2"></i> Log Out</a>
+        </div>
+
+        <div id="page-content">
+            <div class="calendar-container">
+                
+                <!-- LEFT COLUMN: CALENDAR -->
+                <div class="calendar-main">
+                    <div class="calendar-header">
+                        <button class="btn-nav" id="btn-prev" onclick="changeMonth(-1)"><i class="bi bi-chevron-left"></i></button>
+                        <h4 id="monthYearTitle">Loading...</h4>
+                        <button class="btn-nav" id="btn-next" onclick="changeMonth(1)"><i class="bi bi-chevron-right"></i></button>
+                    </div>
+                    
+                    <div class="calendar-grid" id="calendarGrid"></div>
+                </div>
+
+                <!-- RIGHT COLUMN: FILTERS -->
+                <div class="calendar-filters">
+                    <h5 class="fw-bold mb-4 text-dark">Filter by Zone</h5>
+                    
+                    <button class="filter-btn active" onclick="filterEvents('all', this)">
+                        <i class="bi bi-grid-3x3-gap-fill filter-icon"></i> Show All Zones
+                    </button>
+                    <hr class="text-muted my-3">
+                    
+                    <button class="filter-btn" onclick="filterEvents('1', this)"><i class="bi bi-building filter-icon text-secondary"></i> 1. The HUB Zones</button>
+                    <button class="filter-btn" onclick="filterEvents('2', this)"><i class="bi bi-shop filter-icon text-secondary"></i> 2. Lower Areas & Cafeteria</button>
+                    <button class="filter-btn" onclick="filterEvents('3', this)"><i class="bi bi-dribbble filter-icon text-secondary"></i> 3. Sports Facilities</button>
+                    <button class="filter-btn" onclick="filterEvents('4', this)"><i class="bi bi-mortarboard filter-icon text-secondary"></i> 4. High School (HS) Areas</button>
+                    <button class="filter-btn" onclick="filterEvents('5', this)"><i class="bi bi-briefcase filter-icon text-secondary"></i> 5. Administration</button>
+                    <button class="filter-btn" onclick="filterEvents('6', this)"><i class="bi bi-book filter-icon text-secondary"></i> 6. Library & Academic</button>
+                    <button class="filter-btn" onclick="filterEvents('7', this)"><i class="bi bi-pc-display filter-icon text-secondary"></i> 7. Other Spaces</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FOR DAY DETAILS -->
+    <div class="modal fade" id="dayModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold fs-4" id="modalDateTitle">Date</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="modalBodyContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ==========================================
+        // SESSION VERIFICATION
+        // ==========================================
+        const userRole = localStorage.getItem('userRole');
+        
+        if (!userRole) { window.location.href = '../login.html'; }
+        if (userRole === 'admin') { window.location.href = '../admin/dashboard.html'; }
+
+        function handleLogout() {
+            if (confirm("Are you sure you want to log out?")) {
+                localStorage.removeItem('userRole');
+                localStorage.removeItem('userName');
+                localStorage.removeItem('userEmail');
+                window.location.href = '../login.html';
+            }
+        }
+
+        // ==========================================
+        // CALENDAR LOGIC
+        // ==========================================
+        let allBookings = [];
+        let currentFilter = 'all';
+        
+        const today = new Date();
+        const minDate = new Date(today.getFullYear(), today.getMonth(), 1);
+        const maxDate = new Date(today.getFullYear(), today.getMonth() + 24, 1);
+        
+        let currentDate = new Date(minDate);
+
+        const venueCategories = {
+            "The HUB Court": "1", "The Hub Cafeteria": "1", "Hub Lounge 2nd floor": "1",
+            "Lower Cafeteria": "2", "Lower Covered Court": "2",
+            "Lower Soccer Field": "3", "Upper Soccer Field": "3", "ECE Covered Court": "3", "Plazoleta": "3", "Civic Square": "3",
+            "Hs Media room": "4", "HS Meeting room": "4", "Hs Central Plaza": "4", "Hs Teachers Lounge": "4",
+            "Admin Meeting Room": "5", "Admin Pergola": "5",
+            "Library": "6", "Library Office": "6", "Satellite Library": "6",
+            "TAL": "7"
+        };
+
+        document.addEventListener("DOMContentLoaded", function() {
+            fetch('/api/reservas')
+                .then(response => response.json())
+                .then(data => {
+                    allBookings = data;
+                    renderCalendar();
+                })
+                .catch(error => {
+                    console.error("Error loading bookings from Neon:", error);
+                    renderCalendar();
+                });
+        });
+
+        function changeMonth(step) {
+            let nextDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + step, 1);
+            
+            if (nextDate < minDate || nextDate > maxDate) return;
+            
+            currentDate = nextDate;
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const title = document.getElementById('monthYearTitle');
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+            
+            grid.innerHTML = '';
+
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            title.innerText = `${monthNames[month]} ${year}`;
+
+            btnPrev.disabled = (year === minDate.getFullYear() && month === minDate.getMonth());
+            btnNext.disabled = (year === maxDate.getFullYear() && month === maxDate.getMonth());
+
+            const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            daysOfWeek.forEach(day => {
+                const el = document.createElement('div');
+                el.className = 'day-name';
+                el.innerText = day;
+                grid.appendChild(el);
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) {
+                const el = document.createElement('div');
+                el.className = 'day disabled';
+                grid.appendChild(el);
+            }
+
+            const isCurrentMonth = (year === today.getFullYear() && month === today.getMonth());
+            const currentDay = today.getDate();
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day';
+                
+                const isPastDay = isCurrentMonth && (day < currentDay);
+                
+                if (isPastDay) {
+                    dayDiv.classList.add('disabled');
+                } else {
+                    dayDiv.onclick = () => openDayModal(year, month, day);
+                }
+                
+                const dayNumber = document.createElement('div');
+                dayNumber.className = 'day-number';
+                dayNumber.innerText = day;
+                dayDiv.appendChild(dayNumber);
+
+                const currentStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+                const now = new Date();
+                if (year === now.getFullYear() && month === now.getMonth() && day === now.getDate()) {
+                    dayDiv.classList.add('today');
+                }
+
+                const dailyBookings = allBookings.filter(b => {
+                    const bDateRaw = new Date(b.event_date);
+                    const bDate = isNaN(bDateRaw) ? b.event_date : bDateRaw.toISOString().split('T')[0];
+                    return bDate === currentStr;
+                });
+
+                const filteredBookings = dailyBookings.filter(booking => {
+                    const cat = venueCategories[booking.venue] || "7";
+                    return currentFilter === 'all' || currentFilter === cat;
+                });
+
+                if (filteredBookings.length > 0 && !isPastDay) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'notification-bubble';
+                    bubble.innerText = filteredBookings.length;
+                    dayDiv.appendChild(bubble);
+                }
+
+                grid.appendChild(dayDiv);
+            }
+        }
+
+        function openDayModal(year, month, day) {
+            const currentStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            document.getElementById('modalDateTitle').innerText = `${monthNames[month]} ${day}, ${year}`;
+            
+            const bodyContent = document.getElementById('modalBodyContent');
+            bodyContent.innerHTML = '';
+
+            const dailyBookings = allBookings.filter(b => {
+                const bDateRaw = new Date(b.event_date);
+                const bDate = isNaN(bDateRaw) ? b.event_date : bDateRaw.toISOString().split('T')[0];
+                return bDate === currentStr;
+            });
+
+            const filteredBookings = dailyBookings.filter(booking => {
+                const cat = venueCategories[booking.venue] || "7";
+                return currentFilter === 'all' || currentFilter === cat;
+            });
+
+            if (filteredBookings.length === 0) {
+                bodyContent.innerHTML = '<div class="text-center py-5"><i class="bi bi-calendar-x text-muted fs-1 mb-3 d-block"></i><p class="text-muted">No reservations for this day in the selected zone.</p></div>';
+            } else {
+                filteredBookings.forEach(booking => {
+                    const venue = booking.venue;
+                    const eventName = booking.event_name;
+                    const division = booking.division;
+                    const person = booking.person_in_charge;
+
+                    const extractTime = (timeStr) => {
+                        if (!timeStr) return "N/A";
+                        let s = String(timeStr);
+                        if (s.includes('T')) s = s.split('T')[1];
+                        else if (s.includes(' ')) s = s.split(' ')[1];
+                        s = s.substring(0, 5);
+                        let parts = s.split(':');
+                        if (parts.length < 2) return "N/A";
+                        let hour = parseInt(parts[0]);
+                        let min = parts[1];
+                        if (isNaN(hour)) return "N/A";
+                        let ampm = hour >= 12 ? 'PM' : 'AM';
+                        hour = hour % 12;
+                        hour = hour ? hour : 12;
+                        return `${hour}:${min} ${ampm}`;
+                    };
+
+                    const startTime = extractTime(booking.start_time);
+                    const endTime = extractTime(booking.end_time);
+
+                    const card = document.createElement('div');
+                    card.className = 'card mb-3 shadow-sm border-0';
+                    card.innerHTML = `
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold mb-0 text-primary fs-5">${eventName}</h6>
+                                <span class="badge bg-secondary px-3 py-2" style="font-size: 0.85rem;">
+                                    ${venue}
+                                </span>
+                            </div>
+                            <p class="mb-1 text-muted small"><i class="bi bi-clock me-1"></i> <strong>Time:</strong> ${startTime} - ${endTime}</p>
+                            <p class="mb-1 text-muted small"><i class="bi bi-building me-1"></i> <strong>Division:</strong> ${division}</p>
+                            <p class="mb-0 text-muted small"><i class="bi bi-person me-1"></i> <strong>Person in Charge:</strong> ${person}</p>
+                        </div>
+                    `;
+                    bodyContent.appendChild(card);
+                });
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('dayModal'));
+            modal.show();
+        }
+
+        function filterEvents(category, btnElement) {
+            currentFilter = category;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active');
+            renderCalendar();
+        }
+    </script>
+</body>
+</html>

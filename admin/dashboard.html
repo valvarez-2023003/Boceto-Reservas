@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Interamericano</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    
+    <style>
+        body { background-color: #f4f6f9; }
+        #wrapper { display: flex; min-height: 100vh; }
+        
+        #sidebar {
+            width: 260px; background-color: #1e1e2d; color: white;
+            display: flex; flex-direction: column; padding-top: 20px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1); flex-shrink: 0;
+        }
+        #sidebar h3 { text-align: center; margin-bottom: 30px; font-size: 1.1rem; color: #ffffff; font-weight: bold; letter-spacing: 1px;}
+        #sidebar .badge-admin { background-color: #dc3545; font-size: 0.7rem; margin-left: 5px; }
+        #sidebar a { color: #a1a5b7; text-decoration: none; padding: 15px 25px; display: block; transition: 0.3s; font-weight: 500;}
+        #sidebar a:hover, #sidebar a.active { background-color: #1a1a27; color: #0d6efd; border-left: 4px solid #0d6efd; }
+        
+        #page-content { flex-grow: 1; padding: 30px; overflow-y: auto; }
+        
+        .stat-card {
+            background: white; border-radius: 10px; padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: none;
+        }
+        .stat-icon { font-size: 2rem; color: #0d6efd; opacity: 0.8; }
+        .stat-value { font-size: 1.8rem; font-weight: bold; color: #1e1e2d; }
+        .stat-label { color: #6c757d; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;}
+        
+        .table-container { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-top: 30px;}
+        .table th { background-color: #f8f9fa; color: #495057; font-weight: 600; border-bottom: 2px solid #dee2e6; font-size: 0.85rem; text-transform: uppercase;}
+        .table td { vertical-align: middle; font-size: 0.9rem;}
+    </style>
+</head>
+<body>
+
+    <div id="wrapper">
+        <div id="sidebar">
+            <h3><i class="bi bi-shield-lock-fill me-2"></i> Admin Panel <span class="badge badge-admin"></span></h3>
+            <a href="dashboard.html" class="active"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a>
+            <a href="gestion_reservas.html"><i class="bi bi-calendar-check me-2"></i> Manage Bookings</a>
+            <a href="gestion_espacios.html"><i class="bi bi-building me-2"></i> Manage Spaces</a>
+            <a href="calendario.html"><i class="bi bi-calendar3 me-2"></i> Calendar</a>
+            <hr class="text-secondary mx-3">
+            <a href="#" class="text-danger" onclick="handleLogout()"><i class="bi bi-box-arrow-right me-2"></i> Log Out</a>
+        </div>
+
+        <div id="page-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="fw-bold mb-0">Dashboard Overview</h2>
+                <div class="text-muted"><i class="bi bi-calendar3 me-2"></i> <span id="currentDate"></span></div>
+            </div>
+
+            <!-- STATISTICS CARDS -->
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="stat-card d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-value" id="createdToday">0</div>
+                            <div class="stat-label">Bookings Created Today</div>
+                        </div>
+                        <i class="bi bi-file-earmark-plus stat-icon"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-value" id="eventsToday">0</div>
+                            <div class="stat-label">Events Happening Today</div>
+                        </div>
+                        <i class="bi bi-calendar-event stat-icon"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-value" id="currentParkingUsage">0/0</div>
+                            <div class="stat-label" id="parkingAsOfTime">Current Parking Usage</div>
+                        </div>
+                        <i class="bi bi-car-front-fill stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PENDING BOOKINGS TABLE -->
+            <div class="table-container">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Pending Approvals</h5>
+                    <button class="btn btn-sm btn-outline-primary" onclick="loadData()"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Event</th>
+                                <th>Venue</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Requested By</th>
+                                <th>Person in Charge</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentBookingsTable">
+                            <tr><td colspan="7" class="text-center text-muted py-4">Loading data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ==========================================
+        // ROLE VERIFICATION (SECURITY)
+        // ==========================================
+        const userRole = localStorage.getItem('userRole');
+        
+        if (!userRole || userRole !== 'admin') {
+            alert("Access denied. Admins only.");
+            window.location.href = '../login.html';
+        }
+
+        function handleLogout() {
+            if (confirm("Are you sure you want to log out?")) {
+                localStorage.removeItem('userRole');
+                localStorage.removeItem('userName');
+                localStorage.removeItem('userEmail');
+                window.location.href = '../login.html';
+            }
+        }
+
+        // ==========================================
+        // DASHBOARD LOGIC
+        // ==========================================
+        let allBookings = [];
+
+        // Format current date
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        // Helper to get local date string YYYY-MM-DD (avoids timezone issues)
+        function getLocalDateString(date) {
+            const offset = date.getTimezoneOffset() * 60000;
+            return new Date(date.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function loadData() {
+            document.getElementById('recentBookingsTable').innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading...</td></tr>';
+            
+            fetch('/api/reservas')
+                .then(response => response.json())
+                .then(data => {
+                    allBookings = data;
+                    updateDashboard();
+                })
+                .catch(error => {
+                    console.error("Error loading bookings:", error);
+                    document.getElementById('recentBookingsTable').innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Error connecting to database.</td></tr>';
+                });
+        }
+
+        document.addEventListener("DOMContentLoaded", loadData);
+
+        // EXACT LOGIC: Calculates parking used in THIS MINUTE
+        function getCurrentParkingStatus(bookings) {
+            const now = new Date();
+            const todayStr = getLocalDateString(now);
+            
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+            // 1. Determine limit based on current time
+            let maxCapacity = 70;
+            if (currentMinutes >= 12 * 60 && currentMinutes < 15 * 60 + 30) maxCapacity = 30;
+            if (currentMinutes >= 15 * 60 + 30) maxCapacity = 230;
+
+            let usedParking = 0;
+
+            // 2. Sum ONLY bookings active at this exact minute
+            bookings.forEach(b => {
+                const bDateRaw = new Date(b.event_date);
+                const bDate = isNaN(bDateRaw) ? b.event_date : bDateRaw.toISOString().split('T')[0];
+                
+                if (bDate === todayStr) {
+                    let sStart = String(b.start_time);
+                    if (sStart.includes('T')) sStart = sStart.split('T')[1];
+                    else if (sStart.includes(' ')) sStart = sStart.split(' ')[1];
+                    const bStartMin = parseInt(sStart.split(':')[0]) * 60 + parseInt(sStart.split(':')[1]);
+
+                    let sEnd = String(b.end_time);
+                    if (sEnd.includes('T')) sEnd = sEnd.split('T')[1];
+                    else if (sEnd.includes(' ')) sEnd = sEnd.split(' ')[1];
+                    const bEndMin = parseInt(sEnd.split(':')[0]) * 60 + parseInt(sEnd.split(':')[1]);
+
+                    if (currentMinutes >= bStartMin && currentMinutes < bEndMin) {
+                        usedParking += parseInt(b.parking_needed) || 0;
+                    }
+                }
+            });
+
+            return { used: usedParking, max: maxCapacity };
+        }
+
+        function updateDashboard() {
+            const todayStr = getLocalDateString(new Date());
+            let createdTodayCount = 0;
+            let eventsTodayCount = 0;
+
+            allBookings.forEach(b => {
+                const bDateRaw = new Date(b.event_date);
+                const bDate = isNaN(bDateRaw) ? b.event_date : bDateRaw.toISOString().split('T')[0];
+                
+                if (bDate === todayStr) {
+                    eventsTodayCount++;
+                    createdTodayCount++; 
+                }
+            });
+
+            // Update Event Cards
+            document.getElementById('createdToday').innerText = createdTodayCount;
+            document.getElementById('eventsToday').innerText = eventsTodayCount;
+
+            // Update Real-Time Parking Card
+            const parkingInfo = getCurrentParkingStatus(allBookings);
+            let parkingText = `${parkingInfo.used}/${parkingInfo.max}`;
+            
+            if (parkingInfo.used >= parkingInfo.max) {
+                parkingText += ` <span class="fs-6 text-danger fw-bold ms-1">(At Limit)</span>`;
+            }
+            document.getElementById('currentParkingUsage').innerHTML = parkingText;
+
+            const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('parkingAsOfTime').innerText = `Current Parking Usage (As of ${nowTime})`;
+
+            // ==========================================
+            // FILTER PENDING ONLY FOR TABLE
+            // ==========================================
+            const tableBody = document.getElementById('recentBookingsTable');
+            tableBody.innerHTML = '';
+
+            const pendingBookings = allBookings.filter(b => (b.estado_reserva || 'Pending') === 'Pending');
+
+            if (pendingBookings.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No pending bookings right now. Great job!</td></tr>';
+                return;
+            }
+
+            const sortedBookings = [...pendingBookings].sort((a, b) => b.id - a.id); 
+
+            sortedBookings.forEach(booking => {
+                const event = booking.event_name || "N/A";
+                const venue = booking.venue || "N/A";
+                const dateRaw = booking.event_date;
+                const date = dateRaw instanceof Date ? dateRaw.toISOString().split('T')[0] : String(dateRaw).split('T')[0];
+                const startTime = formatTime(booking.start_time);
+                const endTime = formatTime(booking.end_time);
+                
+                const requestedBy = booking.creado_por || "N/A"; 
+                const personInCharge = booking.person_in_charge || "N/A"; 
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="fw-bold text-primary">${event}</span></td>
+                    <td>${venue}</td>
+                    <td>${date}</td>
+                    <td>${startTime} - ${endTime}</td>
+                    <td>${requestedBy}</td>
+                    <td>${personInCharge}</td>
+                    <td><span class="badge bg-warning text-dark rounded-pill px-3 py-2">Pending</span></td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return "N/A";
+            let s = String(timeStr);
+            if (s.includes('T')) s = s.split('T')[1];
+            else if (s.includes(' ')) s = s.split(' ')[1];
+            s = s.substring(0, 5);
+            let [h, m] = s.split(':');
+            if (!h || !m) return "N/A";
+            let hour = parseInt(h);
+            let ampm = hour >= 12 ? 'PM' : 'AM';
+            hour = hour % 12;
+            hour = hour ? hour : 12;
+            return `${hour}:${m} ${ampm}`;
+        }
+    </script>
+</body>
+</html>

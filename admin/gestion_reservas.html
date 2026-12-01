@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Bookings - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    
+    <style>
+        body { background-color: #f4f6f9; }
+        #wrapper { display: flex; min-height: 100vh; }
+        #sidebar {
+            width: 260px; background-color: #1e1e2d; color: white;
+            display: flex; flex-direction: column; padding-top: 20px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1); flex-shrink: 0;
+        }
+        #sidebar h3 { text-align: center; margin-bottom: 30px; font-size: 1.1rem; color: #ffffff; font-weight: bold; letter-spacing: 1px;}
+        #sidebar .badge-admin { background-color: #dc3545; font-size: 0.7rem; margin-left: 5px; }
+        #sidebar a { color: #a1a5b7; text-decoration: none; padding: 15px 25px; display: block; transition: 0.3s; font-weight: 500;}
+        #sidebar a:hover, #sidebar a.active { background-color: #1a1a27; color: #0d6efd; border-left: 4px solid #0d6efd; }
+        
+        #page-content { flex-grow: 1; padding: 30px; overflow-y: auto; }
+        .table-container { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .table th { background-color: #f8f9fa; color: #495057; font-weight: 600; border-bottom: 2px solid #dee2e6; font-size: 0.85rem; text-transform: uppercase;}
+        .table td { vertical-align: middle; font-size: 0.9rem;}
+        .search-box { max-width: 300px; }
+        
+        /* Modal Details Styles */
+        .detail-label { font-weight: 600; color: #6c757d; width: 140px; display: inline-block; font-size: 0.9rem;}
+        .detail-value { color: #212529; font-weight: 500; }
+        .section-header {
+            font-size: 0.8rem; text-transform: uppercase; font-weight: bold; color: #adb5bd; 
+            letter-spacing: 1px; margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="wrapper">
+        <div id="sidebar">
+            <h3><i class="bi bi-shield-lock-fill me-2"></i> Admin Panel <span class="badge badge-admin">PRO</span></h3>
+            <a href="dashboard.html"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a>
+            <a href="gestion_reservas.html" class="active"><i class="bi bi-calendar-check me-2"></i> Manage Bookings</a>
+            <a href="gestion_espacios.html"><i class="bi bi-building me-2"></i> Manage Spaces</a>
+            <a href="calendario.html"><i class="bi bi-calendar3 me-2"></i> Calendar</a>
+            <hr class="text-secondary mx-3">
+            <a href="#" class="text-danger" onclick="handleLogout()"><i class="bi bi-box-arrow-right me-2"></i> Log Out</a>
+        </div>
+
+        <div id="page-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="fw-bold mb-0">Manage Bookings</h2>
+                <button class="btn btn-primary" onclick="loadBookings()"><i class="bi bi-arrow-clockwise me-2"></i> Refresh Data</button>
+            </div>
+
+            <div class="table-container">
+                <div class="d-flex justify-content-between mb-3">
+                    <div class="input-group search-box">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search by event, person or venue..." onkeyup="filterTable()">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Event</th>
+                                <th>Venue</th>
+                                <th>Date & Time</th>
+                                <th>Requested By</th>
+                                <th>Person in Charge</th>
+                                <th>Parking</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsTable">
+                            <tr><td colspan="8" class="text-center text-muted py-4">Loading data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: DETAILS & STATUS CHANGE -->
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold fs-4" id="modalDetailTitle">Booking Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="modalDetailBody"></div>
+                <div class="modal-footer border-top-0 pt-0" id="modalActionButtons"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: EDIT BOOKING -->
+    <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold fs-4">Edit Booking: <span id="editEventName" class="text-primary"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editForm">
+                        <input type="hidden" id="editId">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted">Venue (Read-only)</label>
+                                <input type="text" class="form-control" id="editVenue" readonly disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted">Date & Time (Read-only)</label>
+                                <input type="text" class="form-control" id="editDateTime" readonly disabled>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Person in Charge</label>
+                                <input type="text" class="form-control" id="editPerson" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Email</label>
+                                <input type="email" class="form-control" id="editEmail" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Division</label>
+                            <input type="text" class="form-control" id="editDivision" required>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Parents Attending</label>
+                                <input type="number" class="form-control" id="editParents" min="0">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Parking Needed</label>
+                                <input type="number" class="form-control" id="editParking" min="0">
+                                <small class="text-danger fw-bold d-none mt-1" id="editParkingError"></small>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Parking Purpose</label>
+                                <input type="text" class="form-control" id="editParkingPurpose">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Additional Needs</label>
+                                <input type="text" class="form-control" id="editNeeds">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveBookingChanges()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CONFIRM DELETION -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger">Confirm Deletion</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <i class="bi bi-exclamation-triangle-fill text-danger mb-3 d-block" style="font-size: 3rem;"></i>
+                    <h5 class="fw-bold">Are you sure you want to permanently delete this booking?</h5>
+                    <p class="text-muted mb-0">This action cannot be undone.</p>
+                    <input type="hidden" id="deleteBookingId">
+                </div>
+                <div class="modal-footer border-top-0 justify-content-center pb-4">
+                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger px-4" onclick="executeDeleteBooking()">Yes, Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: CONFIRM STATUS CHANGE -->
+    <div class="modal fade" id="statusModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="statusModalTitle">Confirm Status Change</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <i class="bi bi-question-circle-fill text-primary mb-3 d-block" style="font-size: 3rem;"></i>
+                    <h5 class="fw-bold" id="statusModalText">Are you sure you want to approve this booking?</h5>
+                    <p class="text-muted mb-0">This action is permanent and will notify the user.</p>
+                    <input type="hidden" id="statusBookingId">
+                    <input type="hidden" id="statusNewValue">
+                </div>
+                <div class="modal-footer border-top-0 justify-content-center pb-4">
+                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-success px-4" id="btnConfirmStatus" onclick="executeStatusUpdate()">Yes, Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ==========================================
+        // SECURITY CHECK
+        // ==========================================
+        const userRole = localStorage.getItem('userRole');
+        if (!userRole || userRole !== 'admin') {
+            alert("Access denied. Admins only.");
+            window.location.href = '../login.html';
+        }
+
+        function handleLogout() {
+            if (confirm("Are you sure you want to log out?")) {
+                localStorage.removeItem('userRole');
+                localStorage.removeItem('userName');
+                localStorage.removeItem('userEmail');
+                window.location.href = '../login.html';
+            }
+        }
+
+        let allBookings = [];
+
+        // ==========================================
+        // FETCH & RENDER DATA
+        // ==========================================
+        function loadBookings() {
+            document.getElementById('bookingsTable').innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading...</td></tr>';
+            
+            fetch('/api/reservas')
+                .then(response => response.json())
+                .then(data => {
+                    allBookings = data;
+                    renderBookingsTable();
+                })
+                .catch(error => {
+                    console.error("Error loading bookings:", error);
+                    document.getElementById('bookingsTable').innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Error connecting to database.</td></tr>';
+                });
+        }
+
+        document.addEventListener("DOMContentLoaded", loadBookings);
+
+        function formatTime(timeStr) {
+            if (!timeStr) return "N/A";
+            let s = String(timeStr);
+            if (s.includes('T')) s = s.split('T')[1];
+            else if (s.includes(' ')) s = s.split(' ')[1];
+            s = s.substring(0, 5);
+            let [h, m] = s.split(':');
+            if (!h || !m) return "N/A";
+            let hour = parseInt(h);
+            let ampm = hour >= 12 ? 'PM' : 'AM';
+            hour = hour % 12;
+            hour = hour ? hour : 12;
+            return `${hour}:${m} ${ampm}`;
+        }
+
+        function renderBookingsTable() {
+            const tableBody = document.getElementById('bookingsTable');
+            tableBody.innerHTML = '';
+
+            if (allBookings.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No bookings found.</td></tr>';
+                return;
+            }
+
+            const sortedBookings = [...allBookings].sort((a, b) => b.id - a.id);
+
+            sortedBookings.forEach((booking) => {
+                const event = booking.event_name || "N/A";
+                const venue = booking.venue || "N/A";
+                const dateRaw = booking.event_date;
+                const date = dateRaw instanceof Date ? dateRaw.toISOString().split('T')[0] : String(dateRaw).split('T')[0];
+                const startTime = formatTime(booking.start_time);
+                const endTime = formatTime(booking.end_time);
+                const requestedBy = booking.creado_por || "N/A";
+                const personInCharge = booking.person_in_charge || "N/A";
+                const parking = booking.parking_needed || '0';
+
+                const status = booking.estado_reserva || 'Pending';
+                let badgeClass = 'bg-warning text-dark'; 
+                let badgeText = 'Pending';
+                if (status.toLowerCase() === 'approved') { badgeClass = 'bg-success'; badgeText = 'Approved'; }
+                if (status.toLowerCase() === 'rejected') { badgeClass = 'bg-danger'; badgeText = 'Rejected'; }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="fw-bold">${event}</span></td>
+                    <td>${venue}</td>
+                    <td>${date}<br><small class="text-muted">${startTime} - ${endTime}</small></td>
+                    <td>${requestedBy}</td>
+                    <td>${personInCharge}</td>
+                    <td><span class="badge bg-secondary">${parking} cars</span></td>
+                    <td><span class="badge ${badgeClass} rounded-pill px-3 py-2">${badgeText}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary me-1" onclick="viewBookingDetails(${booking.id})" title="View Details"><i class="bi bi-eye"></i></button>
+                        <button class="btn btn-sm btn-outline-secondary me-1" onclick="openEditModal(${booking.id})" title="Edit"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="openDeleteModal(${booking.id})" title="Delete"><i class="bi bi-trash"></i></button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function filterTable() {
+            const input = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.getElementById('bookingsTable').getElementsByTagName('tr');
+            for (let i = 0; i < rows.length; i++) {
+                const rowText = rows[i].innerText.toLowerCase();
+                rows[i].style.display = rowText.includes(input) ? "" : "none";
+            }
+        }
+
+        // ==========================================
+        // VIEW DETAILS MODAL
+        // ==========================================
+        function viewBookingDetails(id) {
+            const booking = allBookings.find(b => b.id == id);
+            if (!booking) return;
+
+            const eventName = booking.event_name || "N/A";
+            const venue = booking.venue || "N/A";
+            const dateRaw = booking.event_date;
+            const date = dateRaw instanceof Date ? dateRaw.toISOString().split('T')[0] : String(dateRaw).split('T')[0];
+            const startTime = formatTime(booking.start_time);
+            const endTime = formatTime(booking.end_time);
+            
+            const creatorName = booking.creado_por || "N/A";
+            const creatorEmail = booking.creado_por_email || "N/A"; 
+            const person = booking.person_in_charge || "N/A";
+            const division = booking.division || "N/A";
+            const email = booking.email_in_charge || booking.email || "N/A"; 
+            const parents = booking.parents_attending || '0';
+            const parking = booking.parking_needed || '0';
+            const parkingPurpose = booking.parking_purpose || 'N/A';
+            const needs = booking.additional_needs || 'None';
+
+            const status = booking.estado_reserva || 'Pending';
+            let badgeClass = 'bg-warning text-dark'; 
+            let badgeText = 'Pending';
+            if (status.toLowerCase() === 'approved') { badgeClass = 'bg-success'; badgeText = 'Approved'; }
+            if (status.toLowerCase() === 'rejected') { badgeClass = 'bg-danger'; badgeText = 'Rejected'; }
+
+            document.getElementById('modalDetailTitle').innerHTML = `
+                Booking Details <span class="badge ${badgeClass} ms-3 fs-6 rounded-pill align-middle">${badgeText}</span>
+            `;
+
+            const body = document.getElementById('modalDetailBody');
+            body.innerHTML = `
+                <h4 class="fw-bold text-primary mb-4">${eventName}</h4>
+
+                <div class="section-header">Event Schedule</div>
+                <p class="mb-2"><span class="detail-label">Venue:</span> <span class="detail-value text-primary">${venue}</span></p>
+                <p class="mb-2"><span class="detail-label">Date:</span> <span class="detail-value">${date}</span></p>
+                <p class="mb-0"><span class="detail-label">Time:</span> <span class="detail-value">${startTime} - ${endTime}</span></p>
+
+                <div class="section-header">Requested By</div>
+                <p class="mb-2"><span class="detail-label">Name:</span> <span class="detail-value">${creatorName}</span></p>
+                <p class="mb-0"><span class="detail-label">Email:</span> <span class="detail-value">${creatorEmail}</span></p>
+
+                <div class="section-header">Person in Charge</div>
+                <p class="mb-2"><span class="detail-label">Name:</span> <span class="detail-value">${person}</span></p>
+                <p class="mb-2"><span class="detail-label">Division:</span> <span class="detail-value">${division}</span></p>
+                <p class="mb-0"><span class="detail-label">Email:</span> <span class="detail-value">${email}</span></p>
+
+                <div class="section-header">Event Logistics</div>
+                <p class="mb-2"><span class="detail-label">Parents Attending:</span> <span class="detail-value">${parents}</span></p>
+                <p class="mb-2"><span class="detail-label">Parking Needed:</span> <span class="detail-value">${parking} spaces</span></p>
+                <p class="mb-2"><span class="detail-label">Parking Purpose:</span> <span class="detail-value">${parkingPurpose}</span></p>
+                <p class="mb-0"><span class="detail-label">Additional Needs:</span> <span class="detail-value">${needs}</span></p>
+            `;
+
+            const actionButtons = document.getElementById('modalActionButtons');
+            if (status === 'Pending') {
+                actionButtons.innerHTML = `
+                    <button type="button" class="btn btn-danger px-4" onclick="openStatusConfirmModal(${booking.id}, 'Rejected')"><i class="bi bi-x-circle me-2"></i> Reject Booking</button>
+                    <button type="button" class="btn btn-success px-4" onclick="openStatusConfirmModal(${booking.id}, 'Approved')"><i class="bi bi-check-circle me-2"></i> Approve Booking</button>
+                `;
+            } else {
+                actionButtons.innerHTML = `<button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Close</button>`;
+            }
+
+            new bootstrap.Modal(document.getElementById('detailModal')).show();
+        }
+
+        // ==========================================
+        // EDIT BOOKING MODAL
+        // ==========================================
+        function openEditModal(id) {
+            const booking = allBookings.find(b => b.id == id);
+            if (!booking) return;
+
+            document.getElementById('editId').value = booking.id;
+            document.getElementById('editEventName').innerText = booking.event_name;
+            
+            const dateRaw = booking.event_date;
+            const date = dateRaw instanceof Date ? dateRaw.toISOString().split('T')[0] : String(dateRaw).split('T')[0];
+            document.getElementById('editVenue').value = booking.venue;
+            document.getElementById('editDateTime').value = `${date} | ${formatTime(booking.start_time)} - ${formatTime(booking.end_time)}`;
+
+            document.getElementById('editPerson').value = booking.person_in_charge || "";
+            document.getElementById('editEmail').value = booking.email_in_charge || "";
+            document.getElementById('editDivision').value = booking.division || "";
+            document.getElementById('editParents').value = booking.parents_attending || 0;
+            document.getElementById('editParking').value = booking.parking_needed || 0;
+            document.getElementById('editParkingPurpose').value = booking.parking_purpose || "";
+            document.getElementById('editNeeds').value = booking.additional_needs || "";
+
+            document.getElementById('editParkingError').classList.add('d-none');
+
+            new bootstrap.Modal(document.getElementById('editModal')).show();
+        }
+
+        // ==========================================
+        // STATUS CHANGE MODAL
+        // ==========================================
+        function openStatusConfirmModal(id, status) {
+            const detailModal = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
+            if (detailModal) detailModal.hide();
+
+            document.getElementById('statusBookingId').value = id;
+            document.getElementById('statusNewValue').value = status;
+
+            if (status === 'Approved') {
+                document.getElementById('statusModalTitle').innerText = "Approve Booking";
+                document.getElementById('statusModalText').innerText = "Are you sure you want to APPROVE this booking?";
+                document.getElementById('btnConfirmStatus').className = "btn btn-success px-4";
+                document.getElementById('btnConfirmStatus').innerText = "Yes, Approve";
+            } else {
+                document.getElementById('statusModalTitle').innerText = "Reject Booking";
+                document.getElementById('statusModalText').innerText = "Are you sure you want to REJECT this booking?";
+                document.getElementById('btnConfirmStatus').className = "btn btn-danger px-4";
+                document.getElementById('btnConfirmStatus').innerText = "Yes, Reject";
+            }
+
+            new bootstrap.Modal(document.getElementById('statusModal')).show();
+        }
+
+        function executeStatusUpdate() {
+            const id = document.getElementById('statusBookingId').value;
+            const newStatus = document.getElementById('statusNewValue').value;
+            
+            bootstrap.Modal.getInstance(document.getElementById('statusModal')).hide();
+
+            fetch(`/api/reservas/${id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            })
+            .then(res => res.json())
+            .then(data => {
+                loadBookings();
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error updating status."); 
+            });
+        }
+
+        // ==========================================
+        // SAVE EDITS (With Parking Validation)
+        // ==========================================
+        function saveBookingChanges() {
+            const id = document.getElementById('editId').value;
+            const booking = allBookings.find(b => b.id == id);
+            if (!booking) return;
+
+            const newParking = parseInt(document.getElementById('editParking').value) || 0;
+            const errorMsg = document.getElementById('editParkingError');
+
+            const startTimeStr = String(booking.start_time).substring(0, 5);
+            const endTimeStr = String(booking.end_time).substring(0, 5);
+            const eventDate = String(booking.event_date).split('T')[0];
+
+            const dateObj = new Date(eventDate + 'T00:00:00');
+            let maxCapacity = 70;
+
+            if (dateObj.getDay() === 4) {
+                maxCapacity = 0;
+            } else {
+                if (startTimeStr >= "12:00" && startTimeStr < "15:30") maxCapacity = 30;
+                if (startTimeStr >= "15:30") maxCapacity = 230;
+            }
+
+            const toMins = (t) => { const parts = t.split(':'); return parseInt(parts[0]) * 60 + parseInt(parts[1]); };
+            const startMins = toMins(startTimeStr);
+            const endMins = toMins(endTimeStr);
+
+            let timeline = {};
+
+            allBookings.forEach(b => {
+                if (b.id != id) {
+                    const bDate = String(b.event_date).split('T')[0];
+                    if (bDate === eventDate) {
+                        const bStart = toMins(String(b.start_time).substring(0, 5));
+                        const bEnd = toMins(String(b.end_time).substring(0, 5));
+                        const cars = parseInt(b.parking_needed) || 0;
+                        
+                        for (let m = bStart; m < bEnd; m++) {
+                            if (!timeline[m]) timeline[m] = 0;
+                            timeline[m] += cars;
+                        }
+                    }
+                }
+            });
+
+            let peakUsedByOthers = 0;
+            for (let m = startMins; m < endMins; m++) {
+                if (timeline[m] && timeline[m] > peakUsedByOthers) {
+                    peakUsedByOthers = timeline[m];
+                }
+            }
+
+            const availableParking = maxCapacity - peakUsedByOthers;
+
+            if (newParking > availableParking) {
+                if (maxCapacity === 0) {
+                    errorMsg.innerText = `No parking available on Thursdays.`;
+                } else {
+                    errorMsg.innerText = `Only ${availableParking} spaces available for this specific time. You requested ${newParking}.`;
+                }
+                errorMsg.classList.remove('d-none');
+                return;
+            }
+
+            const data = {
+                person_in_charge: document.getElementById('editPerson').value,
+                email_in_charge: document.getElementById('editEmail').value,
+                division: document.getElementById('editDivision').value,
+                parents_attending: document.getElementById('editParents').value,
+                parking_needed: newParking,
+                parking_purpose: document.getElementById('editParkingPurpose').value,
+                additional_needs: document.getElementById('editNeeds').value
+            };
+
+            fetch(`/api/reservas/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(res => res.json())
+            .then(data => {
+                bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+                loadBookings();
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error updating booking.");
+            });
+        }
+
+        // ==========================================
+        // DELETE BOOKING MODAL
+        // ==========================================
+        function openDeleteModal(id) {
+            document.getElementById('deleteBookingId').value = id;
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+
+        function executeDeleteBooking() {
+            const id = document.getElementById('deleteBookingId').value;
+            
+            const modalEl = document.getElementById('deleteModal');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) modal.hide();
+
+            fetch(`/api/reservas/${id}`, {
+                method: 'DELETE'
+            })
+            .then(res => res.json())
+            .then(data => {
+                loadBookings();
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error deleting booking.");
+            });
+        }
+    </script>
+</body>
+</html>
